@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FixMyRoad - Community Road Damage Reporting Portal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#app">Skip to main content</a>
+<header>
+  <a class="logo" href="#home">FixMyRoad</a>
+  <button id="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Toggle navigation">&#9776;</button>
+  <nav id="nav" aria-label="Main navigation">
+    <a href="#home">Dashboard</a><a href="#report">Report</a><a href="#complaints">Complaints</a>
+    <a href="#track">Track</a><a href="#admin">Admin</a>
+  </nav>
+</header>
+<div id="warn" role="alert" hidden style="background:#fff3cd;border-bottom:1px solid #e0a030;color:#664d03;padding:10px 18px;text-align:center;font-size:.9rem"></div>
+<main id="app" tabindex="-1"></main>
+<footer>FixMyRoad - community project. Sample data is for demonstration. Map data &copy; OpenStreetMap contributors.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
