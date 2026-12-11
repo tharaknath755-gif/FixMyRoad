@@ -22,6 +22,61 @@ const COL = {
 const CATS = ['Pothole', 'Crack', 'Broken edge', 'Waterlogged road', 'Missing manhole cover', 'Other'];
 const SEV_RANK = { High: 3, Medium: 2, Low: 1 };
 
+// Aggregate data from the community road-condition survey conducted on 07 Dec 2026 (n = 20).
+const SURVEY = {
+  total: 20,
+  date: '07 Dec 2026',
+  avgCondition: 3.0,
+  avgLikelihood: 3.45,
+  likelyCount: 11,
+  affected: [
+    ['Vehicle damage or delay', 10],
+    ['Accident or injury', 6],
+    ['Not affected', 4]
+  ],
+  commuters: [
+    ['Two-wheeler rider', 12],
+    ['Public transport user', 5],
+    ['Pedestrian', 2],
+    ['Car / auto driver', 1]
+  ],
+  travel: [
+    ['Daily', 15],
+    ['A few times a week', 4],
+    ['Occasionally', 1]
+  ],
+  reportedBefore: [
+    ['Yes', 5],
+    ["No, felt it wouldn't help", 8],
+    ["No, didn't know how", 5],
+    ['No, other reason', 2]
+  ],
+  experience: [
+    ['No response', 7],
+    ['Acknowledged, no action', 5],
+    ['Not applicable', 5],
+    ['Problem resolved', 3]
+  ],
+  features: [
+    ['Pin location on a map', 7],
+    ['Track complaint status by ID', 4],
+    ['Photo upload', 4],
+    ['View all reported damage on a map', 4],
+    ['Dashboard of resolved vs. pending', 1]
+  ],
+  barriers: [
+    ['Doubt that action will be taken', 8],
+    ['Takes too much time', 6],
+    ['Nothing', 5],
+    ['Privacy concerns', 1]
+  ],
+  notes: [
+    'Maybe a voice assistant which avoids typing at crucial situations',
+    'Recognised by a trusted gov or private corporation',
+    'Take the potholes as an input and later inform the govt to fix it on priority'
+  ]
+};
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -191,9 +246,19 @@ const setAdm = v => { admSession = !!v; try { v ? sessionStorage.setItem('adm', 
 const views = {
   home() {
     const m = metrics();
+    const pct = n => Math.round(n / SURVEY.total * 100);
+    const affectedCount = SURVEY.affected[0][1] + SURVEY.affected[1][1];
+    const neverReported = SURVEY.total - SURVEY.reportedBefore[0][1];
     return `<section class="hero">
-      <div><h1>FixMyRoad</h1><p>Report potholes, cracks, waterlogging, and road hazards in your neighbourhood and track repairs in real time.</p></div>
-      <a class="btn" href="#report">Report damage</a>
+      <div>
+        <span class="eyebrow">Community Road Safety Portal</span>
+        <h1>FixMyRoad</h1>
+        <p>Report potholes, cracks, waterlogging, and road hazards in your neighbourhood and track repairs in real time.</p>
+      </div>
+      <div class="hero-actions">
+        <a class="btn" href="#report">Report damage</a>
+        <a class="btn btn-ghost" href="#survey">View survey</a>
+      </div>
     </section>
     <div class="stats">
       <div class="stat"><b>${m.total}</b>Total reports</div><div class="stat"><b>${m.verified}</b>Verified reports</div>
@@ -204,7 +269,54 @@ const views = {
       <div class="card"><b>Reports by status</b><div style="position:relative;height:240px;margin-top:8px"><canvas id="c-status" role="img" aria-label="Doughnut chart of reports by status"></canvas></div></div>
       <div class="card"><b>Reports by category</b><div style="position:relative;height:240px;margin-top:8px"><canvas id="c-cat" role="img" aria-label="Bar chart of reports by category"></canvas></div></div>
     </div>
-    <div class="card"><b>Reports submitted (last 30 days)</b><div style="position:relative;height:240px;margin-top:8px"><canvas id="c-daily" role="img" aria-label="Line chart of reports submitted over the last 30 days"></canvas></div></div>`;
+    <div class="card"><b>Reports submitted (last 30 days)</b><div style="position:relative;height:240px;margin-top:8px"><canvas id="c-daily" role="img" aria-label="Line chart of reports submitted over the last 30 days"></canvas></div></div>
+    <section aria-labelledby="survey-home-title">
+      <div class="section-head">
+        <h2 id="survey-home-title">Community Survey Highlights (${SURVEY.total} respondents, ${SURVEY.date})</h2>
+        <a class="btn" href="#survey">View full survey</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>${pct(affectedCount)}%</b>Affected by potholes<small>${affectedCount} of ${SURVEY.total} respondents</small></div>
+        <div class="stat"><b>${pct(neverReported)}%</b>Never reported before<small>Top reason: felt it wouldn't help</small></div>
+        <div class="stat"><b>${SURVEY.avgLikelihood.toFixed(2)} / 5</b>Portal adoption score<small>${SURVEY.likelyCount} rated 4 or 5</small></div>
+        <div class="stat"><b>${SURVEY.features[0][1]} / ${SURVEY.total}</b>Want map pinning<small>Most requested feature</small></div>
+      </div>
+    </section>`;
+  },
+
+  survey() {
+    const pct = n => Math.round(n / SURVEY.total * 100);
+    const affectedCount = SURVEY.affected[0][1] + SURVEY.affected[1][1];
+    const neverReported = SURVEY.total - SURVEY.reportedBefore[0][1];
+    const meter = items => items.map(([label, val]) => `
+      <div class="meter-row"><span>${esc(label)}</span><b>${val} (${pct(val)}%)</b></div>
+      <div class="meter-track"><div class="meter-fill" style="width:${pct(val)}%"></div></div>
+    `).join('');
+    return `<h1>Community Survey</h1>
+      <p class="sub">Findings from ${SURVEY.total} local commuter responses collected on ${SURVEY.date} (anonymized).</p>
+      <div class="stats">
+        <div class="stat"><b>${SURVEY.total}</b>Respondents<small>${SURVEY.travel[0][1]} travel daily</small></div>
+        <div class="stat"><b>${pct(affectedCount)}%</b>Affected by potholes<small>${SURVEY.affected[1][1]} had accidents/injuries</small></div>
+        <div class="stat"><b>${SURVEY.avgCondition.toFixed(1)} / 5</b>Avg road rating<small>Local road condition</small></div>
+        <div class="stat"><b>${SURVEY.avgLikelihood.toFixed(2)} / 5</b>Likely to use portal<small>${pct(SURVEY.likelyCount)}% rated 4 or 5</small></div>
+        <div class="stat"><b>${pct(neverReported)}%</b>Never reported before<small>Only ${SURVEY.reportedBefore[0][1]} reported prior</small></div>
+      </div>
+      <div class="row">
+        <div class="card"><b>Impact of potholes &amp; damaged roads</b><div style="position:relative;height:240px;margin-top:8px"><canvas id="s-impact" role="img" aria-label="Doughnut chart of survey respondents affected by potholes"></canvas></div></div>
+        <div class="card"><b>Have you reported road damage before?</b><div style="position:relative;height:240px;margin-top:8px"><canvas id="s-reported" role="img" aria-label="Doughnut chart of prior road damage reporting"></canvas></div></div>
+      </div>
+      <div class="row">
+        <div class="card"><b>Most useful portal features</b><div style="position:relative;height:250px;margin-top:8px"><canvas id="s-features" role="img" aria-label="Bar chart of most useful features requested in survey"></canvas></div></div>
+        <div class="card"><b>What would stop users from reporting?</b><div style="position:relative;height:250px;margin-top:8px"><canvas id="s-barriers" role="img" aria-label="Bar chart of barriers to using the portal"></canvas></div></div>
+      </div>
+      <div class="row">
+        <div class="card"><b>Commuter profile</b><div class="meter">${meter(SURVEY.commuters)}</div></div>
+        <div class="card"><b>Past reporting experience</b><div class="meter">${meter(SURVEY.experience)}</div></div>
+      </div>
+      <div class="card">
+        <b>Community suggestions</b>
+        ${SURVEY.notes.map(q => `<blockquote class="quote">&ldquo;${esc(q)}&rdquo;</blockquote>`).join('')}
+      </div>`;
   },
 
   report() {
@@ -219,6 +331,10 @@ const views = {
       <div class="thumbs" id="thumbs" aria-live="polite"></div>
       <label for="pick">Location * (click the map to place the marker)</label><div id="pick" class="map" role="application" aria-label="Interactive map to select damage location"></div>
       <p><button class="alt" data-act="geo" type="button">Use my current location</button> <span id="coords" aria-live="polite">No location selected</span></p>
+      <div class="row">
+        <div><label for="mlat">Latitude (optional manual entry)</label><input id="mlat" type="number" step="any" min="-90" max="90" placeholder="e.g. 12.971600"></div>
+        <div><label for="mlng">Longitude (optional manual entry)</label><input id="mlng" type="number" step="any" min="-180" max="180" placeholder="e.g. 77.594600"></div>
+      </div>
       <p id="dup" role="status" aria-live="polite" hidden style="background:#fff3cd;border:1px solid #e0a030;color:#664d03;padding:8px 10px;border-radius:5px;font-size:.9rem"></p>
       <div class="row"><div><label for="rname">Your name (optional)</label><input id="rname" maxlength="50" autocomplete="name"></div>
       <div><label for="rcon">Contact (optional, never shown publicly)</label><input id="rcon" maxlength="60"></div></div>
@@ -233,7 +349,7 @@ const views = {
       <label for="fc" class="sr-only">Filter by category</label><select id="fc"><option value="">All categories</option>${CATS.map(c => `<option>${c}</option>`).join('')}</select>
       <label for="fv" class="sr-only">Filter by severity</label><select id="fv"><option value="">All severities</option><option>High</option><option>Medium</option><option>Low</option></select>
       <label for="sort" class="sr-only">Sort complaints</label><select id="sort"><option value="newest">Newest first</option><option value="sev">Severity (High to Low)</option></select></div>
-      <div id="pmap" class="map" role="region" aria-label="Map of reported road damage complaints" style="margin-bottom:14px"></div><div id="list" aria-live="polite"></div><nav id="pager" aria-label="Complaints pagination"></nav>`;
+      <div id="list" aria-live="polite"></div><nav id="pager" aria-label="Complaints pagination"></nav>`;
   },
 
   track(id) {
@@ -344,6 +460,54 @@ function drawCharts() {
   }));
 }
 
+function drawSurveyCharts() {
+  charts.forEach(c => c.destroy());
+  charts = [];
+  if (typeof Chart === 'undefined') return;
+  const opts = { responsive: true, maintainAspectRatio: false };
+  const iEl = $('#s-impact');
+  const rEl = $('#s-reported');
+  const fEl = $('#s-features');
+  const bEl = $('#s-barriers');
+  if (!iEl || !rEl || !fEl || !bEl) return;
+
+  charts.push(new Chart(iEl, {
+    type: 'doughnut',
+    data: {
+      labels: SURVEY.affected.map(([l]) => l),
+      datasets: [{ data: SURVEY.affected.map(([, c]) => c), backgroundColor: ['#8a4b08', '#b91c1c', '#166534'] }]
+    },
+    options: { ...opts, plugins: { legend: { position: 'bottom' } } }
+  }));
+
+  charts.push(new Chart(rEl, {
+    type: 'doughnut',
+    data: {
+      labels: SURVEY.reportedBefore.map(([l]) => l),
+      datasets: [{ data: SURVEY.reportedBefore.map(([, c]) => c), backgroundColor: ['#1d5fa3', '#b91c1c', '#6d4c9e', '#475569'] }]
+    },
+    options: { ...opts, plugins: { legend: { position: 'bottom' } } }
+  }));
+
+  charts.push(new Chart(fEl, {
+    type: 'bar',
+    data: {
+      labels: SURVEY.features.map(([l]) => l),
+      datasets: [{ label: 'Responses', data: SURVEY.features.map(([, c]) => c), backgroundColor: '#1d4ed8' }]
+    },
+    options: { ...opts, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+  }));
+
+  charts.push(new Chart(bEl, {
+    type: 'bar',
+    data: {
+      labels: SURVEY.barriers.map(([l]) => l),
+      datasets: [{ label: 'Responses', data: SURVEY.barriers.map(([, c]) => c), backgroundColor: '#475569' }]
+    },
+    options: { ...opts, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+  }));
+}
+
 /** Returns great-circle Haversine distance in metres between two coordinates. */
 function distMeters(lat1, lng1, lat2, lng2) {
   const R = 6371000;
@@ -380,20 +544,91 @@ function checkNearby(lat, lng) {
 }
 
 const newMap = (el, z = 12) => {
-  if (map) map.remove();
-  map = L.map(el).setView([12.9716, 77.5946], z);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap contributors'
-  }).addTo(map);
+  if (map) { map.remove(); map = null; }
+  const host = document.getElementById(el);
+  if (!host) return false;
+  if (typeof L === 'undefined') {
+    host.innerHTML = '<p class="err" style="padding:16px">Map library failed to load. Use "Use my current location" or enter Latitude and Longitude below.</p>';
+    return false;
+  }
+  map = L.map(host).setView([12.9716, 77.5946], z);
+  const providers = [
+    ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri &mdash; OpenStreetMap &amp; GIS Community' }],
+    ['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: 'Map data &copy; OpenStreetMap contributors, SRTM | Map style &copy; OpenTopoMap' }]
+  ];
+
+  // Try each tile provider in order before falling back to an offline coordinate grid.
+  let idx = 0;
+  let loadedAny = false;
+  let currentLayer = null;
+  const mountLayer = () => {
+    if (!map) return;
+    if (currentLayer) map.removeLayer(currentLayer);
+    if (idx < providers.length) {
+      const [url, opts] = providers[idx];
+      currentLayer = L.tileLayer(url, opts).addTo(map);
+      currentLayer.on('tileload', () => { loadedAny = true; });
+      currentLayer.on('tileerror', () => {
+        if (loadedAny || !map) return;
+        idx++;
+        mountLayer();
+      });
+    } else if (L.GridLayer) {
+      const OfflineGrid = L.GridLayer.extend({
+        createTile(coords) {
+          const c = document.createElement('canvas');
+          const sz = this.getTileSize();
+          c.width = sz.x;
+          c.height = sz.y;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(0, 0, sz.x, sz.y);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.strokeRect(0, 0, sz.x, sz.y);
+          ctx.fillStyle = '#475569';
+          ctx.font = '12px sans-serif';
+          ctx.fillText(`z${coords.z} (${coords.x}, ${coords.y})`, 10, 22);
+          return c;
+        }
+      });
+      currentLayer = new OfflineGrid().addTo(map);
+    }
+  };
+  mountLayer();
+
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => map && map.invalidateSize());
+  }
+  setTimeout(() => map && map.invalidateSize(), 150);
+  return true;
 };
 
-const setPick = (lat, lng) => {
-  if (!map || !$('#coords')) return;
-  if (pick) pick.setLatLng([lat, lng]);
-  else pick = L.marker([lat, lng]).addTo(map);
+const pinIcon = () => (typeof L !== 'undefined' && L.divIcon)
+  ? L.divIcon({
+    className: '',
+    iconSize: [28, 36],
+    iconAnchor: [14, 36],
+    html: '<svg width="28" height="36" viewBox="0 0 28 36" aria-hidden="true"><path d="M14 0C6.3 0 0 6.3 0 14c0 9.6 14 22 14 22s14-12.4 14-22C28 6.3 21.7 0 14 0z" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><circle cx="14" cy="14" r="5" fill="#fff"/></svg>'
+  })
+  : undefined;
+
+const setPick = (lat, lng, syncInputs = true) => {
+  if (!$('#coords')) return;
+  if (map && typeof L !== 'undefined') {
+    if (pick && typeof pick.setLatLng === 'function') pick.setLatLng([lat, lng]);
+    else {
+      const icon = pinIcon();
+      pick = L.marker([lat, lng], icon ? { icon } : undefined).addTo(map);
+    }
+  } else {
+    pick = { coords: [lat, lng] };
+  }
   pick.coords = [lat, lng];
   $('#coords').textContent = `Lat ${lat.toFixed(6)}, Long ${lng.toFixed(6)}`;
+  if (syncInputs) {
+    if ($('#mlat')) $('#mlat').value = lat.toFixed(6);
+    if ($('#mlng')) $('#mlng').value = lng.toFixed(6);
+  }
   checkNearby(lat, lng);
 };
 
@@ -444,13 +679,6 @@ function drawList() {
       ? `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><button type="button" class="alt" data-act="page" data-p="${page - 1}" ${page <= 1 ? 'disabled' : ''}>Previous</button><span>Page ${page} of ${totalPages} (${l.length} report${l.length === 1 ? '' : 's'})</span><button type="button" class="alt" data-act="page" data-p="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>Next</button></div>`
       : '';
   }
-
-  if (window.mk) window.mk.forEach(m => m.remove());
-  window.mk = l
-    .filter(r => r.status !== 'Rejected' && Number.isFinite(r.lat) && Number.isFinite(r.lng))
-    .map(r => L.circleMarker([r.lat, r.lng], { radius: 9, color: COL[r.status] || '#475569', fillOpacity: .8 })
-      .addTo(map)
-      .bindPopup(`<b>${esc(r.id)}</b><br>${esc(r.road)}<br>${esc(r.status)}<br><a href="#track/${encodeURIComponent(r.id)}">Details</a>`));
 }
 
 async function loadAdminPhotos(list) {
@@ -494,9 +722,9 @@ function route() {
     try { arg = decodeURIComponent(arg); } catch {}
   }
 
-  // Tear down Leaflet maps, Chart.js instances, and mobile menu state on route change.
-  if (v !== 'report' && v !== 'complaints' && map) { map.remove(); map = null; }
-  if (v !== 'home' && charts.length) { charts.forEach(c => c.destroy()); charts = []; }
+  // Tear down Leaflet maps, Chart.js instances, and mobile menu state before replacing #app DOM.
+  if (map) { map.remove(); map = null; }
+  if (v !== 'home' && v !== 'survey' && charts.length) { charts.forEach(c => c.destroy()); charts = []; }
   if (v !== 'admin') adminSeq++;
   if ($('#nav')) $('#nav').classList.remove('open');
   if ($('#menu-btn')) $('#menu-btn').setAttribute('aria-expanded', 'false');
@@ -506,6 +734,7 @@ function route() {
   $('#app').innerHTML = views[v](arg);
 
   if (v === 'home') drawCharts();
+  if (v === 'survey') drawSurveyCharts();
   if (v === 'admin') {
     if (getAdm()) {
       loadAdminPhotos(reports.filter(r => NEXT[r.status]?.length));
@@ -522,8 +751,18 @@ function route() {
     }
   }
   if (v === 'report') {
-    newMap('pick');
-    map.on('click', e => setPick(e.latlng.lat, e.latlng.lng));
+    if (newMap('pick')) {
+      map.on('click', e => setPick(e.latlng.lat, e.latlng.lng));
+    }
+    const onCoordInput = () => {
+      const lat = parseFloat($('#mlat')?.value);
+      const lng = parseFloat($('#mlng')?.value);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        setPick(lat, lng, false);
+        if (map) map.setView([lat, lng], 16);
+      }
+    };
+    if ($('#mlat') && $('#mlng')) $('#mlat').onchange = $('#mlng').onchange = onCoordInput;
     $('#cat').onchange = () => pick && checkNearby(pick.coords[0], pick.coords[1]);
     $('#files').onchange = async e => {
       for (const f of e.target.files) {
@@ -544,8 +783,6 @@ function route() {
     };
   }
   if (v === 'complaints') {
-    newMap('pmap');
-    window.mk = [];
     drawList();
     const resetAndDraw = () => { page = 1; drawList(); };
     $('#q').oninput = $('#fs').onchange = $('#fc').onchange = $('#fv').onchange = $('#sort').onchange = resetAndDraw;
@@ -595,13 +832,17 @@ document.addEventListener('click', async e => {
       return;
     }
     navigator.geolocation.getCurrentPosition(p => {
-      if (!map || !$('#pick') || !$('#coords')) return;
+      if (!$('#pick') || !$('#coords')) return;
       if ($('#err')) $('#err').textContent = '';
       setPick(p.coords.latitude, p.coords.longitude);
-      map.setView([p.coords.latitude, p.coords.longitude], 16);
-    }, () => {
-      if ($('#pick') && $('#err')) $('#err').textContent = 'Location unavailable. Click the map to place the marker.';
-    });
+      if (map) map.setView([p.coords.latitude, p.coords.longitude], 16);
+    }, err => {
+      if ($('#pick') && $('#err')) {
+        $('#err').textContent = err?.code === 1
+          ? 'Location permission denied. Click the map or enter coordinates manually.'
+          : 'Location unavailable. Click the map or enter coordinates manually.';
+      }
+    }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
   }
 
   if (a === 'rmpic') {

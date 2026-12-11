@@ -4,9 +4,10 @@ FixMyRoad is a front-end-only community road damage reporting portal. Citizens c
 
 ## Features
 
-- **Dashboard (`#home`)**: Hero banner with a **Report damage** call-to-action, five summary stat cards (`metrics()`), empty-state notice, and three Chart.js visualizations (status doughnut chart, category bar chart, and 30-day daily submissions line chart).
-- **Report Damage (`#report`)**: Guided submission form with category, severity, road/landmark, description (`10–500` characters), up to 3 JPEG/PNG photographs (`<= 5 MB` each, `capture="environment"` for mobile cameras, canvas-compressed with white background fill, and removable previews), an interactive Leaflet location picker with browser geolocation, and a non-blocking duplicate warning if an active same-category report exists within 50 metres.
-- **Complaints (`#complaints`)**: Interactive Leaflet map of non-rejected complaints paired with keyword search, status/category/severity filters, sorting (`Newest first` or `Severity (High to Low)`), and 10-per-page pagination.
+- **Dashboard (`#home`)**: Hero banner with **Report damage** and **View survey** actions, five summary stat cards (`metrics()`), empty-state notice, three Chart.js visualizations (status doughnut chart, category bar chart, and 30-day daily submissions line chart), and **Community Survey Highlights**.
+- **Community Survey (`#survey`)**: Dedicated results section presenting anonymized findings from the 20-respondent commuter survey (`07 Dec 2026`), including summary KPIs, 4 Chart.js charts (pothole impact, prior reporting, most useful features, adoption barriers), commuter profile/experience progress bars, and anonymized community suggestions.
+- **Report Damage (`#report`)**: Guided submission form with category, severity, road/landmark, description (`10–500` characters), up to 3 JPEG/PNG photographs (`<= 5 MB` each, `capture="environment"` for mobile cameras, canvas-compressed with white background fill, and removable previews), an interactive Leaflet location picker (with multi-provider tile fallback, offline grid fallback, geolocation, and manual Latitude/Longitude inputs), and a non-blocking duplicate warning if an active same-category report exists within 50 metres.
+- **Complaints (`#complaints`)**: Searchable, filterable (status, category, severity), sortable (`Newest first` or `Severity (High to Low)`), and 10-per-page paginated list of submitted complaints.
 - **Track (`#track`)**: Form lookup by complaint ID (`FMR-00001`), showing location, stored photographs from IndexedDB, and the status history timeline.
 - **Admin (`#admin`)**: Session-gated review panel showing a queue summary of reports waiting for review, attached photographs loaded from IndexedDB, remark-validated status transitions (`Verified`, `Acknowledged`, `In Progress`, `Resolved`, `Rejected`), and an in-page confirmed **Reset demo data** action.
 - **Resilient Storage**: Falls back to in-memory seed data with a visible warning banner (`#warn`) if `localStorage` is blocked or full, and cleans up saved IndexedDB photos if a submission fails.
@@ -36,7 +37,7 @@ Open `#admin` from the navigation bar and sign in with:
 
 - **HTML5 & CSS3**: Semantic markup, CSS custom properties, Flexbox/Grid responsive layout, and media queries.
 - **Vanilla JavaScript (ES6+)**: Hash-based SPA routing, form validation, Haversine distance calculation, and HTML escaping.
-- **Leaflet `1.9.4`** (via cdnjs) & **OpenStreetMap**: Interactive complaint maps and marker placement.
+- **Leaflet `1.9.4`** (via cdnjs with jsDelivr/unpkg fallbacks) & **Esri World Street Map / OpenTopoMap** tiles: Interactive report location picker map with offline grid fallback.
 - **Chart.js `4.4.1`** (via cdnjs): Dashboard doughnut, bar, and line charts.
 - **Browser APIs**: `localStorage` (reports), `sessionStorage` (demo admin session), `IndexedDB` (compressed photo storage), Geolocation API, and HTML5 `<canvas>` (image resizing/compression).
 
